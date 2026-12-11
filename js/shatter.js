@@ -40,29 +40,29 @@ function playGlassShatterSound() {
     crackGain.connect(ctx.destination);
     noise.start(now);
 
-    // 2. Cascading crystalline mirror shard chimes
-    const shardFreqs = [2950, 3620, 4180, 5120, 6240, 3310, 4680, 5890, 7120];
+    // 2. Cascading slow-motion crystalline mirror shard chimes
+    const shardFreqs = [2950, 3620, 4180, 5120, 6240, 3310, 4680, 5890, 7120, 3920, 5440];
     shardFreqs.forEach((freq, idx) => {
-      const start = now + 0.03 + idx * 0.045 + Math.random() * 0.04;
+      const start = now + 0.08 + idx * 0.11 + Math.random() * 0.08;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "triangle";
       osc.frequency.setValueAtTime(freq + (Math.random() - 0.5) * 320, start);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.86, start + 0.16);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.86, start + 0.28);
 
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(0.038 * (1 - idx / 14), start + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.14 + Math.random() * 0.12);
+      gain.gain.linearRampToValueAtTime(0.036 * (1 - idx / 16), start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24 + Math.random() * 0.18);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(start);
-      osc.stop(start + 0.3);
+      osc.stop(start + 0.45);
     });
 
     setTimeout(() => {
       ctx.close().catch(() => {});
-    }, 1500);
+    }, 3100);
   } catch {
     // Audio playback is optional; never block the visual transition.
   }
@@ -243,13 +243,16 @@ function createLandingSnapshot(w, h, dpr) {
   ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, w, h);
 
-  // Draw title matching DOM rect
+  // Draw title matching DOM rect (uppercase + letter-spacing)
   const titleEl = document.getElementById("landing-title");
   if (titleEl) {
     const rect = titleEl.getBoundingClientRect();
     const cs = window.getComputedStyle(titleEl);
     ctx.save();
     ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    if ("letterSpacing" in ctx && cs.letterSpacing) {
+      ctx.letterSpacing = cs.letterSpacing;
+    }
     ctx.fillStyle = cs.color || "#f5f1ea";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -257,7 +260,7 @@ function createLandingSnapshot(w, h, dpr) {
     ctx.shadowBlur = 26;
     ctx.shadowOffsetY = 6;
     ctx.fillText(
-      titleEl.textContent.trim(),
+      titleEl.textContent.trim().toUpperCase(),
       rect.left + rect.width * 0.5,
       rect.top + rect.height * 0.5
     );
@@ -337,7 +340,9 @@ export function runGlassShatterTransition({
   const cells = buildVoronoiCells(seeds, w, h);
   const maxDist = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
 
-  // Build shard physics state
+  const TOTAL_DURATION_MS = 3100;
+
+  // Build unmistakable 3-second slow-motion shard physics
   const shards = cells.map((cell) => {
     const dx = cell.cx - cx;
     const dy = cell.cy - cy;
@@ -345,10 +350,23 @@ export function runGlassShatterTransition({
     const normDist = dist / (maxDist || 1);
     const angle = Math.atan2(dy, dx);
 
-    // Stronger outward burst near impact, heavier drop farther out
-    const blast = (1 - normDist * 0.72) * (160 + Math.random() * 210);
-    const vx = Math.cos(angle) * blast + (Math.random() - 0.5) * 90;
-    const vy = Math.sin(angle) * blast * 0.65 - (60 + Math.random() * 140) * (1 - normDist * 0.5);
+    // Subtle slow-motion outward radial drift
+    const blast = (1 - normDist * 0.72) * (36 + Math.random() * 48);
+    const vx = Math.cos(angle) * blast + (Math.random() - 0.5) * 24;
+    const vy =
+      Math.sin(angle) * blast * 0.42 - (18 + Math.random() * 40) * (1 - normDist * 0.5);
+
+    // Phase 1 (0 -> 0.85s): slow dramatic spiderweb cracking across the mirror
+    // Phase 2 (0.95s -> 1.80s): cascading slow-motion detachment from center outward
+    const crackAt = normDist * 780;
+    const detachAt = 920 + normDist * 740 + Math.random() * 140;
+
+    // Calibrate gravity per shard so shards continuously clear the bottom edge between 2.65s and 3.05s
+    const finishSec = 2.68 + normDist * 0.24 + Math.random() * 0.16;
+    const fallSec = Math.max(1.15, finishSec - detachAt / 1000);
+    const fallDist = Math.max(180, h + 150 - cell.cy);
+    const rawGravity = (2 * (fallDist - vy * fallSec)) / (fallSec * fallSec);
+    const gravity = Math.max(85, Math.min(540, rawGravity));
 
     // Relative polygon vertices centered around shard centroid
     const localPoly = cell.poly.map((p) => ({ x: p.x - cell.cx, y: p.y - cell.cy }));
@@ -359,20 +377,19 @@ export function runGlassShatterTransition({
       localPoly,
       dist,
       normDist,
-      // Crack appears rapidly outward; shard detaches shortly after
-      crackAt: normDist * 155,
-      detachAt: 215 + normDist * 165 + Math.random() * 65,
+      crackAt,
+      detachAt,
       x: 0,
       y: 0,
       vx,
       vy,
       rotZ: 0,
-      vRotZ: (Math.random() - 0.5) * (3.6 - normDist * 1.4),
+      vRotZ: (Math.random() - 0.5) * (0.92 - normDist * 0.3),
       pitch: 0,
-      vPitch: (Math.random() - 0.5) * 5.2,
+      vPitch: (Math.random() - 0.5) * 1.35,
       yaw: 0,
-      vYaw: (Math.random() - 0.5) * 4.4,
-      gravity: 1950 + Math.random() * 750,
+      vYaw: (Math.random() - 0.5) * 1.15,
+      gravity,
       glintPhase: Math.random() * Math.PI * 2,
       alive: true,
     };
@@ -402,11 +419,17 @@ export function runGlassShatterTransition({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // Brief damped impact shake during fracture phase
+    // Smoothly fade any last remaining edge shards right at the 3.0s mark
+    const endFade =
+      elapsed > TOTAL_DURATION_MS - 220
+        ? Math.max(0, (TOTAL_DURATION_MS - elapsed) / 220)
+        : 1;
+
+    // Damped slow-motion impact tremor during the fracture propagation phase
     let shakeX = 0;
     let shakeY = 0;
-    if (elapsed < 220) {
-      const mag = (1 - elapsed / 220) * 5.5;
+    if (elapsed < 760) {
+      const mag = (1 - elapsed / 760) * 4.5;
       shakeX = (Math.random() - 0.5) * mag * 2;
       shakeY = (Math.random() - 0.5) * mag * 2;
     }
@@ -446,9 +469,10 @@ export function runGlassShatterTransition({
 
       // Cast shadow on the corkboard below once detached
       if (detached) {
-        const fallProgress = Math.min(1, (elapsed - s.detachAt) / 450);
-        const shadowOffset = 8 + fallProgress * 28;
+        const fallProgress = Math.min(1, (elapsed - s.detachAt) / 1100);
+        const shadowOffset = 8 + fallProgress * 32;
         ctx.save();
+        ctx.globalAlpha = endFade;
         ctx.translate(px + shadowOffset * 0.5, py + shadowOffset);
         ctx.rotate(s.rotZ);
         ctx.scale(sx, sy);
@@ -460,6 +484,7 @@ export function runGlassShatterTransition({
 
       // Render the glass shard itself
       ctx.save();
+      ctx.globalAlpha = endFade;
       ctx.translate(px, py);
       ctx.rotate(s.rotZ);
       ctx.scale(sx, sy);
@@ -488,7 +513,7 @@ export function runGlassShatterTransition({
           4
         );
         if (tiltReflect > 0.06) {
-          ctx.fillStyle = `rgba(235, 245, 255, ${(tiltReflect * 0.52).toFixed(3)})`;
+          ctx.fillStyle = `rgba(235, 245, 255, ${(tiltReflect * 0.56).toFixed(3)})`;
           ctx.fill();
         }
       }
@@ -496,7 +521,7 @@ export function runGlassShatterTransition({
 
       // Luminous fracture crack lines & beveled glass edge highlights
       if (elapsed >= s.crackAt) {
-        const crackAge = Math.min(1, (elapsed - s.crackAt) / 90);
+        const crackAge = Math.min(1, (elapsed - s.crackAt) / 180);
         drawShardPolygon(ctx, s.localPoly);
         ctx.strokeStyle = detached
           ? "rgba(235, 246, 255, 0.72)"
@@ -516,9 +541,9 @@ export function runGlassShatterTransition({
     }
 
     // Impact starburst flash right at the glass strike point
-    if (elapsed < 260) {
-      const flashAlpha = Math.max(0, 1 - elapsed / 260);
-      const flashR = 24 + elapsed * 1.15;
+    if (elapsed < 850) {
+      const flashAlpha = Math.max(0, 1 - elapsed / 850);
+      const flashR = 24 + elapsed * 0.52;
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR);
       grad.addColorStop(0, `rgba(255, 255, 255, ${(0.75 * flashAlpha).toFixed(3)})`);
       grad.addColorStop(0.35, `rgba(215, 235, 255, ${(0.28 * flashAlpha).toFixed(3)})`);
@@ -529,7 +554,7 @@ export function runGlassShatterTransition({
       ctx.fill();
     }
 
-    if (remaining > 0 && elapsed < 2900) {
+    if (elapsed < TOTAL_DURATION_MS && remaining > 0) {
       requestAnimationFrame(frame);
     } else {
       ctx.clearRect(0, 0, w, h);

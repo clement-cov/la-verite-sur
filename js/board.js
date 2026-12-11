@@ -432,9 +432,9 @@ export class BoardCamera {
     this.worldEl.style.height = `${BOARD_H}px`;
   }
 
-  apply(animated = true) {
+  apply(animated = true, durationMs = 920) {
     this.worldEl.style.transition = animated
-      ? "transform 920ms cubic-bezier(0.22, 1, 0.36, 1)"
+      ? `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`
       : "none";
     this.worldEl.style.transform = `translate3d(${this.tx.toFixed(2)}px, ${this.ty.toFixed(2)}px, 0) scale(${this.scale.toFixed(5)})`;
   }
@@ -449,7 +449,7 @@ export class BoardCamera {
     return window.innerWidth > 720 ? w * 0.5 : 0;
   }
 
-  focusPoint(boardX, boardY, animated = true) {
+  focusPoint(boardX, boardY, animated = true, durationMs = 920) {
     this.isOverview = false;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -468,7 +468,7 @@ export class BoardCamera {
 
     this.tx = centerX - boardX * this.scale;
     this.ty = centerY - boardY * this.scale;
-    this.apply(animated);
+    this.apply(animated, durationMs);
   }
 
   fitWholeBoard(animated = true) {

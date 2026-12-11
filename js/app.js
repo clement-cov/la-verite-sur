@@ -9,8 +9,8 @@
  * - Optional inline Edit mode persisted in localStorage + story.js export
  */
 
-import { STORY_CONFIG, CHAPTERS, STORY_ZONES } from "../data/story.js";
-import { runGlassShatterTransition } from "./shatter.js";
+import { STORY_CONFIG, CHAPTERS, STORY_ZONES } from "../data/story.js?v=3";
+import { runGlassShatterTransition } from "./shatter.js?v=3";
 import {
   BoardCamera,
   generateRandomLayout,
@@ -18,7 +18,7 @@ import {
   syncPinCoordinates,
   renderRedStrings,
   updateActiveStringHighlight,
-} from "./board.js";
+} from "./board.js?v=3";
 
 const STORAGE_KEY = "enzo_story_zones_v1";
 
@@ -68,6 +68,7 @@ class EnzoApp {
     this.treeNav = document.getElementById("tree-nav");
     this.treeList = document.getElementById("tree-list");
     this.treeToggleBtn = document.getElementById("tree-toggle-btn");
+    this.backToLandingBtn = document.getElementById("back-to-landing-btn");
     this.overviewBtn = document.getElementById("overview-btn");
     this.overviewBtnLabel = document.getElementById("overview-btn-label");
     this.stepCounter = document.getElementById("step-counter");
@@ -164,6 +165,12 @@ class EnzoApp {
     // Ensure zone 1 is centered right behind the mirror before breaking it
     this.activeIndex = 0;
     this.visited.add(0);
+    this.zonesLayer.querySelectorAll(".story-zone").forEach((el) => {
+      el.classList.toggle("is-active", Number(el.dataset.index) === 0);
+    });
+    updateActiveStringHighlight(0);
+    this.updateTreeActiveState();
+    this.updateStepHud();
     this.camera.focusPoint(this.layout[0].x, this.layout[0].y, false);
 
     runGlassShatterTransition({
@@ -183,7 +190,7 @@ class EnzoApp {
         this.camera.apply(false);
 
         requestAnimationFrame(() => {
-          this.camera.focusPoint(pt.x, pt.y, true);
+          this.camera.focusPoint(pt.x, pt.y, true, 2800);
         });
       },
       onComplete: () => {
@@ -193,6 +200,40 @@ class EnzoApp {
         this.boardViewport.focus({ preventScroll: true });
       },
     });
+  }
+
+  returnToLanding() {
+    if (this.isTransitioning || !this.hasEnteredBoard) return;
+
+    this.closeEditor();
+    if (this.isEditMode) {
+      this.isEditMode = false;
+      document.body.classList.remove("is-edit-mode");
+      this.editModeBtn.classList.remove("is-active");
+      this.exportBtn.classList.add("hidden");
+    }
+    if (this.isOverview) {
+      this.isOverview = false;
+      this.syncOverviewUI();
+    }
+
+    this.hasEnteredBoard = false;
+
+    // Fade the landing page smoothly back into view so the shatter can be replayed
+    this.landingScreen.classList.remove("is-gone");
+    this.landingScreen.classList.add("is-returning");
+    this.landingScreen.setAttribute("aria-hidden", "false");
+    this.boardExperience.setAttribute("aria-hidden", "true");
+
+    // Force reflow so opacity transitions smoothly from 0 -> 1
+    void this.landingScreen.offsetWidth;
+
+    document.body.classList.remove("state-board");
+    document.body.classList.add("state-landing");
+
+    setTimeout(() => {
+      this.landingScreen.classList.remove("is-returning");
+    }, 420);
   }
 
   /* ----------------------------------------------------------------
@@ -497,6 +538,11 @@ class EnzoApp {
   }
 
   bindTreeAndToolbar() {
+    this.backToLandingBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.returnToLanding();
+    });
+
     this.overviewBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.setOverview(!this.isOverview);

@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
     <title>La vérité sur Enzo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/styles.css?v=3" />
   </head>
   <body class="state-landing">
     <!-- ================================================================
@@ -29,7 +30,7 @@
       </div>
 
       <div class="landing-content">
-        <h1 id="landing-title" class="landing-title">La vérité sur Enzo</h1>
+        <h1 id="landing-title" class="landing-title">LA VÉRITÉ SUR ENZO</h1>
         <button id="discover-btn" class="landing-cta" type="button">
           <span>Découvrir la vérité</span>
         </button>
@@ -94,6 +95,34 @@
 
       <!-- Ambient dark desk-lamp vignette over viewport -->
       <div class="viewport-vignette" aria-hidden="true"></div>
+
+      <!-- ==============================================================
+           BACK TO LANDING PAGE ARROW BUTTON
+      ============================================================== -->
+      <button
+        id="back-to-landing-btn"
+        class="back-landing-btn"
+        type="button"
+        title="Retour à la page d'accueil"
+        aria-label="Retour à la page d'accueil"
+      >
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
+          <path
+            d="M12.5 4.5L7 10L12.5 15.5"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M7.5 10H16"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span>Accueil</span>
+      </button>
 
       <!-- ==============================================================
            SMALL LEFT TREE NAVIGATION (Arborescence)
@@ -304,6 +333,6 @@
       </div>
     </main>
 
-    <script type="module" src="js/app.js"></script>
+    <script type="module" src="js/app.js?v=3"></script>
   </body>
 </html>
