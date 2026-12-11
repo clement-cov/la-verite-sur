@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>La vérité sur Enzo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&family=Special+Elite&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body class="state-landing">
+    <!-- ================================================================
+         1. LANDING PAGE (strictement : image, titre, CTA)
+    ================================================================ -->
+    <section id="landing-screen" aria-label="Accueil">
+      <div class="landing-media" id="landing-media">
+        <img
+          id="landing-image"
+          src="assets/landing-hero.jpg"
+          alt="La vérité sur Enzo"
+          draggable="false"
+        />
+        <div class="mirror-sheen" aria-hidden="true"></div>
+        <div class="landing-vignette" aria-hidden="true"></div>
+      </div>
+
+      <div class="landing-content">
+        <h1 id="landing-title" class="landing-title">La vérité sur Enzo</h1>
+        <button id="discover-btn" class="landing-cta" type="button">
+          <span>Découvrir la vérité</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         2. GLASS / MIRROR SHATTER TRANSITION CANVAS
+    ================================================================ -->
+    <canvas id="shatter-canvas" aria-hidden="true"></canvas>
+
+    <!-- ================================================================
+         3. DETECTIVE CORKBOARD (SINGLE PAGE 2D NAVIGATION)
+    ================================================================ -->
+    <main id="board-experience" aria-hidden="true">
+      <div id="board-viewport" tabindex="0">
+        <div id="board-world">
+          <!-- Textured cork surface + subtle shadows -->
+          <div class="cork-surface" id="cork-surface"></div>
+          <div class="cork-lighting" aria-hidden="true"></div>
+
+          <!-- Realistic wooden detective board frame -->
+          <div class="board-frame-border" aria-hidden="true"></div>
+
+          <!-- SVG Layer for realistic red strings & shadows -->
+          <svg
+            id="strings-layer"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <filter
+                id="string-shadow-blur"
+                x="-15%"
+                y="-15%"
+                width="130%"
+                height="130%"
+              >
+                <feGaussianBlur in="SourceGraphic" stdDeviation="4" />
+              </filter>
+              <radialGradient id="svg-pin-red" cx="35%" cy="30%" r="68%">
+                <stop offset="0%" stop-color="#ff6b6b" />
+                <stop offset="48%" stop-color="#c41e1e" />
+                <stop offset="100%" stop-color="#680909" />
+              </radialGradient>
+              <radialGradient id="svg-pin-brass" cx="35%" cy="30%" r="68%">
+                <stop offset="0%" stop-color="#fbe6ac" />
+                <stop offset="52%" stop-color="#c49539" />
+                <stop offset="100%" stop-color="#654611" />
+              </radialGradient>
+            </defs>
+            <g id="strings-shadows"></g>
+            <g id="strings-threads"></g>
+            <g id="strings-highlights"></g>
+            <g id="strings-loops"></g>
+          </svg>
+
+          <!-- 20 Story Evidence Zones -->
+          <div id="zones-layer"></div>
+        </div>
+      </div>
+
+      <!-- Ambient dark desk-lamp vignette over viewport -->
+      <div class="viewport-vignette" aria-hidden="true"></div>
+
+      <!-- ==============================================================
+           SMALL LEFT TREE NAVIGATION (Arborescence)
+      ============================================================== -->
+      <aside id="tree-nav" class="tree-nav" aria-label="Arborescence de l'enquête">
+        <div class="tree-header">
+          <div class="tree-brand">
+            <span class="tree-dot"></span>
+            <span class="tree-title">Dossier Enzo</span>
+          </div>
+          <button
+            id="tree-toggle-btn"
+            class="tree-toggle-btn"
+            type="button"
+            title="Réduire / Ouvrir l'arborescence"
+            aria-expanded="true"
+          >
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
+              <path
+                d="M10 3L5 8L10 13"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <nav id="tree-list" class="tree-list"></nav>
+
+        <div class="tree-footer">
+          <button
+            id="edit-mode-btn"
+            class="tree-action-btn"
+            type="button"
+            title="Modifier les photos et textes des zones"
+          >
+            <svg viewBox="0 0 16 16" width="11" height="11" fill="none">
+              <path
+                d="M11.8 2.2L13.8 4.2L5.2 12.8L2.2 13.8L3.2 10.8L11.8 2.2Z"
+                stroke="currentColor"
+                stroke-width="1.3"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Éditer</span>
+          </button>
+          <button
+            id="reshuffle-btn"
+            class="tree-action-btn"
+            type="button"
+            title="Replacer aléatoirement les 20 zones"
+          >
+            <svg viewBox="0 0 16 16" width="11" height="11" fill="none">
+              <path
+                d="M2 5H5.5L10.5 11H14M14 11L12 9M14 11L12 13M2 11H5.5L7.3 8.8M10.5 5H14M14 5L12 3M14 5L12 7"
+                stroke="currentColor"
+                stroke-width="1.3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Disposer</span>
+          </button>
+          <button
+            id="export-btn"
+            class="tree-action-btn hidden"
+            type="button"
+            title="Télécharger story.js avec vos modifications"
+          >
+            <span>Exporter</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- ==============================================================
+           SMALL TOP-RIGHT OVERVIEW BUTTON (Dézoomer tout le tableau)
+      ============================================================== -->
+      <button
+        id="overview-btn"
+        class="overview-btn"
+        type="button"
+        aria-pressed="false"
+        title="Dézoomer pour voir tout le tableau (Échap)"
+      >
+        <svg
+          class="icon-zoom-out"
+          viewBox="0 0 20 20"
+          width="15"
+          height="15"
+          fill="none"
+        >
+          <rect
+            x="2.5"
+            y="3.5"
+            width="15"
+            height="13"
+            rx="1.5"
+            stroke="currentColor"
+            stroke-width="1.5"
+          />
+          <circle cx="6.5" cy="7.5" r="1.1" fill="currentColor" />
+          <circle cx="13.5" cy="7.5" r="1.1" fill="currentColor" />
+          <circle cx="10" cy="12.5" r="1.1" fill="currentColor" />
+          <path
+            d="M6.5 7.5L10 12.5L13.5 7.5"
+            stroke="#d93838"
+            stroke-width="1.2"
+          />
+        </svg>
+        <svg
+          class="icon-zoom-in"
+          viewBox="0 0 20 20"
+          width="15"
+          height="15"
+          fill="none"
+        >
+          <circle
+            cx="9"
+            cy="9"
+            r="5.5"
+            stroke="currentColor"
+            stroke-width="1.5"
+          />
+          <path
+            d="M9 6.5V11.5M6.5 9H11.5M13.2 13.2L17 17"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span id="overview-btn-label">Tableau entier</span>
+      </button>
+
+      <!-- Minimal step cue at bottom center -->
+      <div id="step-indicator" class="step-indicator" aria-live="polite">
+        <span id="step-counter">01 / 20</span>
+        <span class="step-sep">·</span>
+        <span id="step-hint">Clic ou Espace pour avancer</span>
+      </div>
+
+      <!-- Modal Editor for editing a zone's photo, text, date, title -->
+      <div id="zone-editor-modal" class="editor-modal hidden" role="dialog" aria-modal="true" aria-labelledby="editor-modal-title">
+        <div class="editor-modal-card">
+          <div class="editor-modal-head">
+            <h2 id="editor-modal-title">Modifier la zone</h2>
+            <button id="editor-close-btn" class="editor-close-btn" type="button" aria-label="Fermer">×</button>
+          </div>
+          <form id="zone-editor-form" class="editor-form">
+            <div class="editor-row-2">
+              <label>
+                <span>Étiquette / Code</span>
+                <input type="text" id="edit-code" />
+              </label>
+              <label>
+                <span>Date / Repère</span>
+                <input type="text" id="edit-date" />
+              </label>
+            </div>
+            <label>
+              <span>Titre de la partie</span>
+              <input type="text" id="edit-title" required />
+            </label>
+            <label>
+              <span>Texte de l'histoire</span>
+              <textarea id="edit-text" rows="4"></textarea>
+            </label>
+            <div class="editor-row-2">
+              <label>
+                <span>Note manuscrite</span>
+                <input type="text" id="edit-note" />
+              </label>
+              <label>
+                <span>Style visuel</span>
+                <select id="edit-style">
+                  <option value="polaroid">Polaroid + Post-it</option>
+                  <option value="dossier">Dossier d'enquête</option>
+                  <option value="taped-photo">Photo scotchée + Carnet</option>
+                  <option value="press-clipping">Coupure de presse</option>
+                  <option value="evidence-card">Fiche pièce à conviction</option>
+                </select>
+              </label>
+            </div>
+            <div class="editor-photo-block">
+              <label>
+                <span>Photo (importer un fichier ou saisir un chemin / URL)</span>
+                <input type="text" id="edit-photo-url" placeholder="assets/photos/photo-01.jpg ou https://..." />
+              </label>
+              <div class="editor-photo-actions">
+                <label class="file-upload-btn">
+                  <input type="file" id="edit-photo-file" accept="image/*" />
+                  <span>Choisir une image sur l'ordinateur</span>
+                </label>
+                <button type="button" id="edit-photo-clear" class="btn-secondary-small">Retirer photo</button>
+              </div>
+              <label>
+                <span>Légende photo</span>
+                <input type="text" id="edit-photo-caption" />
+              </label>
+            </div>
+            <div class="editor-footer">
+              <button type="button" id="editor-cancel-btn" class="btn-secondary">Annuler</button>
+              <button type="submit" class="btn-primary">Enregistrer</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
