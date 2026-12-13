@@ -7,8 +7,8 @@
 export const STORY_CONFIG = {
   title: "LA VÉRITÉ SUR ENZO",
   ctaLabel: "Découvrir la vérité",
-  landingImage: "assets/landing-hero.jpg",
-  corkTexture: "assets/cork-texture.jpg",
+  landingImage: "assets/landing-hero.jpg?v=13",
+  corkTexture: "assets/cork-texture.jpg?v=13",
 };
 
 export const CHAPTERS = [

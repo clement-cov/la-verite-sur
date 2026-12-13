@@ -6,13 +6,13 @@
  * SVG connections with cast shadows, and smooth 2D camera pan/zoom.
  */
 
-export const BOARD_W = 5800;
-export const BOARD_H = 3800;
-const MARGIN_X = 430;
-const MARGIN_Y = 390;
+export const BOARD_W = 4500;
+export const BOARD_H = 3000;
+const MARGIN_X = 350;
+const MARGIN_Y = 330;
 
-const CARD_W = 460;
-const CARD_H = 510;
+const CARD_W = 440;
+const CARD_H = 490;
 
 /**
  * Generates N randomly positioned, non-overlapping zone placements spread
@@ -43,8 +43,8 @@ export function generateRandomLayout(count = 17) {
   }
 
   // 2. Repulsion relaxation pass to guarantee generous open cork between cards
-  const minDistX = CARD_W + 170;
-  const minDistY = CARD_H + 145;
+  const minDistX = CARD_W + 130;
+  const minDistY = CARD_H + 110;
 
   for (let iter = 0; iter < 14; iter++) {
     for (let i = 0; i < points.length; i++) {
@@ -97,10 +97,10 @@ export function generateRandomLayout(count = 17) {
       const dist = Math.hypot(dx, dy);
       const angle = Math.atan2(dy, dx);
 
-      // Ideal red-string leap: 850px to 2050px (clear movement across board, not absurdly erratic)
-      let distScore = 1 - Math.abs(dist - 1350) / 2200;
-      if (dist < 620) distScore -= 0.45;
-      if (dist > 2600) distScore -= 0.35;
+      // Ideal red-string leap scaled for the 4500x3000 corkboard
+      let distScore = 1 - Math.abs(dist - 1050) / 1800;
+      if (dist < 540) distScore -= 0.45;
+      if (dist > 2100) distScore -= 0.35;
 
       // Encourage direction changes (left/right/up/down variety)
       let turnBonus = 0;
@@ -196,7 +196,7 @@ export function renderZones({
     const hasPhoto = Boolean(zone.photo && zone.photo.trim());
 
     const photoMarkup = hasPhoto
-      ? `<img src="${escapeHtml(zone.photo)}" alt="${escapeHtml(zone.title)}" loading="lazy" draggable="false" />`
+      ? `<img src="${escapeHtml(zone.photo)}" alt="${escapeHtml(zone.title)}" loading="lazy" decoding="async" draggable="false" />`
       : `<div class="photo-placeholder">
            <span class="placeholder-frame-mark">FILM 400TX · #${numStr}</span>
            <svg viewBox="0 0 36 36" width="28" height="28" fill="none" aria-hidden="true">
@@ -377,11 +377,10 @@ export function renderRedStrings(layout, activeIndex, zones = []) {
     const isCurrentSegment = i === activeIndex - 1;
     const isPastSegment = i < activeIndex - 1;
 
-    // 1. Cast shadow on cork
+    // 1. Lightweight cast shadow on cork (no expensive SVG Gaussian blur filter!)
     const shadowPath = document.createElementNS(NS, "path");
     shadowPath.setAttribute("d", dShadow);
     shadowPath.setAttribute("class", "red-string-shadow");
-    shadowPath.setAttribute("filter", "url(#string-shadow-blur)");
     shadowsG.appendChild(shadowPath);
 
     // 2. Main deep crimson twine

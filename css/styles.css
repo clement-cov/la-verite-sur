@@ -17,7 +17,7 @@
   --paper-news: #e3dbca;
   --ink-dark: #1d1a16;
   --ink-muted: #5a5146;
-  --hud-bg: rgba(15, 13, 12, 0.84);
+  --hud-bg: rgba(16, 13, 12, 0.92);
   --hud-border: rgba(240, 228, 208, 0.14);
 }
 
@@ -266,39 +266,30 @@ body.is-overview #board-viewport.is-dragging {
   top: 0;
   left: 0;
   transform-origin: 0 0;
-  will-change: transform;
-  box-shadow: 0 40px 140px rgba(0, 0, 0, 0.9), 0 0 0 14px #2a1b11;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.78), 0 0 0 12px #2a1b11;
 }
 
-/* Natural photographic corkboard texture tiled across the huge board */
+/* Natural photographic corkboard texture tiled across the board (pre-graded in JPEG for zero GPU filter cost) */
 .cork-surface {
   position: absolute;
   inset: 0;
-  background-color: #9e734c;
-  background-image: url("../assets/cork-texture.jpg");
+  background-color: #8b6340;
+  background-image: url("../assets/cork-texture.jpg?v=13");
   background-repeat: repeat;
-  background-size: 640px 640px;
-  filter: sepia(0.14) contrast(1.06) brightness(0.84) saturate(0.92);
+  background-size: 512px 512px;
 }
 
-/* Overhead warm detective-lamp illumination + organic aged board patina */
+/* Overhead warm detective-lamp illumination */
 .cork-lighting {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse at 50% 46%,
-      rgba(255, 224, 175, 0.14) 0%,
-      rgba(45, 24, 10, 0.12) 55%,
-      rgba(16, 8, 3, 0.56) 100%
-    ),
-    repeating-radial-gradient(
-      circle at 20% 30%,
-      rgba(0, 0, 0, 0.025) 0px,
-      transparent 2px,
-      transparent 26px
-    );
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    rgba(255, 224, 175, 0.14) 0%,
+    rgba(45, 24, 10, 0.12) 55%,
+    rgba(16, 8, 3, 0.52) 100%
+  );
 }
 
 /* Heavy physical wooden detective board frame */
@@ -306,11 +297,10 @@ body.is-overview #board-viewport.is-dragging {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  border: 68px solid #3c2617;
+  border: 56px solid #3c2617;
   box-shadow:
     inset 0 0 0 5px #22140b,
-    inset 0 0 55px rgba(0, 0, 0, 0.72),
-    inset 0 0 0 22px rgba(72, 46, 26, 0.65),
+    inset 0 0 0 18px rgba(72, 46, 26, 0.65),
     0 0 0 4px #1d1109;
   background: transparent;
 }
@@ -343,8 +333,8 @@ body.is-overview #board-viewport.is-dragging {
 
 .red-string-shadow {
   fill: none;
-  stroke: rgba(14, 7, 3, 0.52);
-  stroke-width: 6.5;
+  stroke: rgba(14, 7, 3, 0.3);
+  stroke-width: 7.5;
   stroke-linecap: round;
 }
 
@@ -353,7 +343,7 @@ body.is-overview #board-viewport.is-dragging {
   stroke: #981515;
   stroke-width: 4.4;
   stroke-linecap: round;
-  transition: stroke 380ms ease, stroke-width 380ms ease, opacity 380ms ease;
+  transition: stroke 380ms ease, stroke-width 380ms ease;
 }
 
 .red-string-main.is-past {
@@ -361,9 +351,8 @@ body.is-overview #board-viewport.is-dragging {
 }
 
 .red-string-main.is-current {
-  stroke: #d42525;
+  stroke: #df2929;
   stroke-width: 5.4;
-  filter: drop-shadow(0 0 8px rgba(224, 58, 58, 0.45));
 }
 
 .red-string-fiber {
@@ -377,16 +366,6 @@ body.is-overview #board-viewport.is-dragging {
 
 .red-string-fiber.is-current {
   stroke: rgba(255, 175, 165, 0.85);
-  animation: yarnFlow 2.6s linear infinite;
-}
-
-@keyframes yarnFlow {
-  from {
-    stroke-dashoffset: 28;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 .pin-yarn-loop {
@@ -412,11 +391,10 @@ body.is-overview #board-viewport.is-dragging {
 
 .story-zone {
   position: absolute;
-  width: 460px;
-  min-height: 455px;
+  width: 440px;
+  min-height: 440px;
   transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
-  transition: filter 420ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    z-index 0s;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   color: var(--ink-dark);
 }
 
@@ -424,12 +402,7 @@ body.is-overview #board-viewport.is-dragging {
   z-index: 16;
 }
 
-.story-zone:not(.is-active) {
-  filter: brightness(0.92);
-}
-
 body.is-overview .story-zone {
-  filter: brightness(1);
   cursor: pointer;
 }
 
@@ -632,7 +605,6 @@ body.is-edit-mode .story-zone {
   object-fit: cover;
   object-position: center 22%;
   display: block;
-  filter: contrast(1.03) saturate(0.92);
 }
 
 .card-photo-frame.orient-landscape img {
@@ -1035,7 +1007,7 @@ body.is-edit-mode .story-zone {
 }
 
 .style-press-clipping .card-photo-frame img {
-  filter: saturate(0.82) contrast(1.06);
+  opacity: 0.96;
 }
 
 /* Style 5: Official Evidence Tag Card */
@@ -1076,9 +1048,7 @@ body.is-edit-mode .story-zone {
   font-weight: 500;
   letter-spacing: 0.03em;
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
   transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 
@@ -1100,9 +1070,7 @@ body.is-edit-mode .story-zone {
   background: var(--hud-bg);
   border: 1px solid var(--hud-border);
   border-radius: 6px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
   transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), height 260ms ease;
   overflow: hidden;
 }
@@ -1373,9 +1341,7 @@ body.is-edit-mode .story-zone {
   font-weight: 500;
   letter-spacing: 0.03em;
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 
@@ -1419,9 +1385,7 @@ body.is-overview .overview-btn .icon-zoom-in {
   color: rgba(243, 236, 225, 0.82);
   border: 1px solid var(--hud-border);
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
   transition: background 180ms ease, border-color 180ms ease, color 180ms ease,
     opacity 220ms ease;
 }
@@ -1467,15 +1431,13 @@ body.state-landing .audio-toggle-btn:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(14, 12, 10, 0.72);
+  background: rgba(14, 12, 10, 0.88);
   border: 1px solid rgba(244, 236, 224, 0.14);
   border-radius: 999px;
   padding: 6px 14px;
   font-family: var(--font-mono);
   font-size: 0.7rem;
-  color: rgba(242, 234, 222, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  color: rgba(242, 234, 222, 0.82);
   pointer-events: none;
 }
 

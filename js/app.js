@@ -9,9 +9,9 @@
  * - Optional inline Edit mode persisted in localStorage + story.js export
  */
 
-import { STORY_CONFIG, CHAPTERS, STORY_ZONES } from "../data/story.js?v=12";
-import { runGlassShatterTransition } from "./shatter.js?v=12";
-import { SuspenseAudio } from "./audio.js?v=12";
+import { STORY_CONFIG, CHAPTERS, STORY_ZONES } from "../data/story.js?v=13";
+import { runGlassShatterTransition } from "./shatter.js?v=13";
+import { SuspenseAudio } from "./audio.js?v=13";
 import {
   BoardCamera,
   generateRandomLayout,
@@ -20,7 +20,7 @@ import {
   renderRedStrings,
   updateActiveStringHighlight,
   revealCornerPhoto,
-} from "./board.js?v=12";
+} from "./board.js?v=13";
 
 const STORAGE_KEY = "enzo_story_zones_v4";
 
@@ -53,6 +53,7 @@ class EnzoApp {
     this.activeIndex = 0;
     this.visited = new Set([0]);
     this.hasEnteredBoard = false;
+    this.boardReady = false;
     this.isTransitioning = false;
     this.isOverview = false;
     this.isEditMode = false;
@@ -109,26 +110,21 @@ class EnzoApp {
       this.corkSurface.style.backgroundImage = `url("${STORY_CONFIG.corkTexture}")`;
     }
 
-    // Pre-build the detective board behind the landing page so it is instantly visible
-    // the exact millisecond the mirror cracks and shards begin falling!
-    this.renderBoard();
-    this.renderTree();
-    this.camera.focusPoint(this.layout[0].x, this.layout[0].y, false);
-    this.updateStepHud();
-
-    // Re-sync red string pin anchors once web fonts finish loading
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        syncPinCoordinates(this.zonesLayer, this.layout);
-        renderRedStrings(this.layout, this.activeIndex, this.zones);
-      });
-    }
-
     this.bindLandingEvents();
     this.bindBoardNavigation();
     this.bindTreeAndToolbar();
     this.bindEditorModal();
     this.bindAmbientAudio();
+
+    // Defer building the 17-card corkboard until after the landing photo paints so initial load is instant
+    const buildWhenReady = () => this.ensureBoardRendered();
+    const landingImg = document.getElementById("landing-image");
+    if (landingImg && !landingImg.complete) {
+      landingImg.addEventListener("load", () => setTimeout(buildWhenReady, 120), { once: true });
+      setTimeout(buildWhenReady, 1200);
+    } else {
+      setTimeout(buildWhenReady, 120);
+    }
 
     window.addEventListener("resize", () => {
       if (!this.hasEnteredBoard) return;
@@ -139,6 +135,23 @@ class EnzoApp {
         this.camera.focusPoint(pt.x, pt.y, false);
       }
     });
+  }
+
+  ensureBoardRendered() {
+    if (this.boardReady) return;
+    this.boardReady = true;
+
+    this.renderBoard();
+    this.renderTree();
+    this.camera.focusPoint(this.layout[0].x, this.layout[0].y, false);
+    this.updateStepHud();
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        syncPinCoordinates(this.zonesLayer, this.layout);
+        renderRedStrings(this.layout, this.activeIndex, this.zones);
+      });
+    }
   }
 
   /* ----------------------------------------------------------------
@@ -197,6 +210,7 @@ class EnzoApp {
   enterBoard(impactX, impactY) {
     if (this.isTransitioning || this.hasEnteredBoard) return;
     this.isTransitioning = true;
+    this.ensureBoardRendered();
     this.audio.start();
 
     // Ensure zone 1 is centered right behind the mirror before breaking it

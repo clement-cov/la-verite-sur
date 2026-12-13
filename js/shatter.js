@@ -124,11 +124,10 @@ function generateShatterSeeds(w, h, cx, cy) {
   seeds.push({ x: cx + (Math.random() - 0.5) * 14, y: cy + (Math.random() - 0.5) * 14 });
 
   const rings = [
-    { count: 8, rMin: 0.04, rMax: 0.11 },
-    { count: 14, rMin: 0.13, rMax: 0.25 },
-    { count: 18, rMin: 0.28, rMax: 0.45 },
-    { count: 22, rMin: 0.48, rMax: 0.72 },
-    { count: 22, rMin: 0.76, rMax: 1.05 },
+    { count: 6, rMin: 0.05, rMax: 0.13 },
+    { count: 10, rMin: 0.16, rMax: 0.30 },
+    { count: 13, rMin: 0.34, rMax: 0.56 },
+    { count: 15, rMin: 0.62, rMax: 1.04 },
   ];
 
   rings.forEach((ring) => {
@@ -205,7 +204,7 @@ function createLandingSnapshot(w, h, dpr) {
   ctx.fillStyle = "#08090c";
   ctx.fillRect(0, 0, w, h);
 
-  // Draw hero image with object-fit: cover + object-position: center 46% + B&W mood
+  // Draw hero image (already B&W in JPEG — avoid slow Safari ctx.filter!)
   const img = document.getElementById("landing-image");
   if (img && img.complete && img.naturalWidth > 0) {
     const iw = img.naturalWidth;
@@ -215,12 +214,10 @@ function createLandingSnapshot(w, h, dpr) {
     const dh = ih * scale;
     const dx = (w - dw) * 0.5;
     const dy = (h - dh) * 0.46;
-    ctx.save();
-    if ("filter" in ctx) {
-      ctx.filter = "grayscale(100%) contrast(1.08) brightness(0.72)";
-    }
     ctx.drawImage(img, dx, dy, dw, dh);
-    ctx.restore();
+    // Match CSS brightness(0.72) cleanly without GPU filter allocation
+    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+    ctx.fillRect(0, 0, w, h);
   }
 
   // Vignette matching CSS
@@ -324,7 +321,8 @@ export function runGlassShatterTransition({
 
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // Keep 1x logical resolution during fast-moving shatter to cut mobile/Retina VRAM by 4x-9x
+  const dpr = 1;
 
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
@@ -563,6 +561,11 @@ export function runGlassShatterTransition({
       requestAnimationFrame(frame);
     } else {
       ctx.clearRect(0, 0, w, h);
+      // Explicitly release backing canvas memory to prevent mobile/Safari VRAM accumulation
+      snapshot.width = 0;
+      snapshot.height = 0;
+      canvas.width = 1;
+      canvas.height = 1;
       canvas.classList.remove("active");
       onComplete?.();
     }
