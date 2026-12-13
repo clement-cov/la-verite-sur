@@ -9,18 +9,19 @@
  * - Optional inline Edit mode persisted in localStorage + story.js export
  */
 
-import { STORY_CONFIG, CHAPTERS, STORY_ZONES } from "../data/story.js?v=13";
-import { runGlassShatterTransition } from "./shatter.js?v=13";
-import { SuspenseAudio } from "./audio.js?v=13";
+import { STORY_CONFIG, CHAPTERS, STORY_ZONES } from "../data/story.js?v=14";
+import { runGlassShatterTransition } from "./shatter.js?v=14";
+import { SuspenseAudio } from "./audio.js?v=14";
 import {
   BoardCamera,
   generateRandomLayout,
   renderZones,
+  resolveRealOverlaps,
   syncPinCoordinates,
   renderRedStrings,
   updateActiveStringHighlight,
   revealCornerPhoto,
-} from "./board.js?v=13";
+} from "./board.js?v=14";
 
 const STORAGE_KEY = "enzo_story_zones_v4";
 
@@ -148,6 +149,7 @@ class EnzoApp {
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
+        resolveRealOverlaps(this.zonesLayer, this.layout);
         syncPinCoordinates(this.zonesLayer, this.layout);
         renderRedStrings(this.layout, this.activeIndex, this.zones);
       });

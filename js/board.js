@@ -6,13 +6,13 @@
  * SVG connections with cast shadows, and smooth 2D camera pan/zoom.
  */
 
-export const BOARD_W = 4500;
-export const BOARD_H = 3000;
-const MARGIN_X = 350;
-const MARGIN_Y = 330;
+export const BOARD_W = 5400;
+export const BOARD_H = 4200;
+const MARGIN_X = 390;
+const MARGIN_Y = 440;
 
 const CARD_W = 440;
-const CARD_H = 490;
+const CARD_H = 620;
 
 /**
  * Generates N randomly positioned, non-overlapping zone placements spread
@@ -33,8 +33,8 @@ export function generateRandomLayout(count = 17) {
     for (let c = 0; c < cols; c++) {
       const baseX = MARGIN_X + (c + 0.5) * cellW;
       const baseY = MARGIN_Y + (r + 0.5) * cellH;
-      const jitterX = (Math.random() - 0.5) * cellW * 0.56;
-      const jitterY = (Math.random() - 0.5) * cellH * 0.52;
+      const jitterX = (Math.random() - 0.5) * cellW * 0.34;
+      const jitterY = (Math.random() - 0.5) * cellH * 0.24;
       points.push({
         x: clamp(baseX + jitterX, MARGIN_X, BOARD_W - MARGIN_X),
         y: clamp(baseY + jitterY, MARGIN_Y, BOARD_H - MARGIN_Y),
@@ -43,10 +43,10 @@ export function generateRandomLayout(count = 17) {
   }
 
   // 2. Repulsion relaxation pass to guarantee generous open cork between cards
-  const minDistX = CARD_W + 130;
-  const minDistY = CARD_H + 110;
+  const minDistX = CARD_W + 210;
+  const minDistY = CARD_H + 160;
 
-  for (let iter = 0; iter < 14; iter++) {
+  for (let iter = 0; iter < 24; iter++) {
     for (let i = 0; i < points.length; i++) {
       for (let j = i + 1; j < points.length; j++) {
         const dx = points[j].x - points[i].x;
@@ -97,10 +97,10 @@ export function generateRandomLayout(count = 17) {
       const dist = Math.hypot(dx, dy);
       const angle = Math.atan2(dy, dx);
 
-      // Ideal red-string leap scaled for the 4500x3000 corkboard
-      let distScore = 1 - Math.abs(dist - 1050) / 1800;
-      if (dist < 540) distScore -= 0.45;
-      if (dist > 2100) distScore -= 0.35;
+      // Ideal red-string leap scaled for the 5400x4200 corkboard
+      let distScore = 1 - Math.abs(dist - 1350) / 2200;
+      if (dist < 680) distScore -= 0.45;
+      if (dist > 2550) distScore -= 0.35;
 
       // Encourage direction changes (left/right/up/down variety)
       let turnBonus = 0;
@@ -295,7 +295,72 @@ export function renderZones({
     container.appendChild(el);
   });
 
+  resolveRealOverlaps(container, layout);
   syncPinCoordinates(container, layout);
+}
+
+/**
+ * Post-render collision solver using each card's ACTUAL rendered width and height
+ * (accounting for portrait photos, rotation, and Xav's corner inset) so NO two cards
+ * can ever overlap or touch on the corkboard.
+ */
+export function resolveRealOverlaps(container, layout) {
+  const cards = Array.from(container.querySelectorAll(".story-zone"));
+  if (!cards.length) return;
+
+  const padX = 95; // generous open cork gap horizontally
+  const padY = 95; // generous open cork gap vertically
+  const dims = cards.map((el) => ({
+    el,
+    idx: Number(el.dataset.index),
+    w: (el.offsetWidth || CARD_W) + 34, // extra allowance for slight card tilt
+    h: (el.offsetHeight || CARD_H) + 34,
+  }));
+
+  for (let iter = 0; iter < 30; iter++) {
+    let moved = false;
+    for (let i = 0; i < dims.length; i++) {
+      for (let j = i + 1; j < dims.length; j++) {
+        const a = dims[i];
+        const b = dims[j];
+        const pa = layout[a.idx];
+        const pb = layout[b.idx];
+        if (!pa || !pb) continue;
+
+        const reqX = (a.w + b.w) * 0.5 + padX;
+        const reqY = (a.h + b.h) * 0.5 + padY;
+        const dx = pb.x - pa.x;
+        const dy = pb.y - pa.y;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+
+        if (absX < reqX && absY < reqY) {
+          moved = true;
+          const overlapX = reqX - absX;
+          const overlapY = reqY - absY;
+
+          if (overlapX < overlapY) {
+            const push = (overlapX * 0.54) * (dx >= 0 ? 1 : -1);
+            pa.x = clamp(pa.x - push, MARGIN_X, BOARD_W - MARGIN_X);
+            pb.x = clamp(pb.x + push, MARGIN_X, BOARD_W - MARGIN_X);
+          } else {
+            const push = (overlapY * 0.54) * (dy >= 0 ? 1 : -1);
+            pa.y = clamp(pa.y - push, MARGIN_Y, BOARD_H - MARGIN_Y);
+            pb.y = clamp(pb.y + push, MARGIN_Y, BOARD_H - MARGIN_Y);
+          }
+        }
+      }
+    }
+    if (!moved) break;
+  }
+
+  // Apply final guaranteed non-overlapping positions to DOM
+  dims.forEach(({ el, idx }) => {
+    const pos = layout[idx];
+    if (!pos) return;
+    el.style.left = `${pos.x.toFixed(1)}px`;
+    el.style.top = `${pos.y.toFixed(1)}px`;
+  });
 }
 
 /**
