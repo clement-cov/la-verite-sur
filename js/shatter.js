@@ -205,17 +205,22 @@ function createLandingSnapshot(w, h, dpr) {
   ctx.fillStyle = "#08090c";
   ctx.fillRect(0, 0, w, h);
 
-  // Draw hero image with object-fit: cover
+  // Draw hero image with object-fit: cover + object-position: center 46% + B&W mood
   const img = document.getElementById("landing-image");
   if (img && img.complete && img.naturalWidth > 0) {
     const iw = img.naturalWidth;
     const ih = img.naturalHeight;
-    const scale = Math.max(w / iw, h / ih);
+    const scale = Math.max(w / iw, h / ih) * 1.02;
     const dw = iw * scale;
     const dh = ih * scale;
     const dx = (w - dw) * 0.5;
-    const dy = (h - dh) * 0.5;
+    const dy = (h - dh) * 0.46;
+    ctx.save();
+    if ("filter" in ctx) {
+      ctx.filter = "grayscale(100%) contrast(1.08) brightness(0.72)";
+    }
     ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.restore();
   }
 
   // Vignette matching CSS
@@ -227,8 +232,8 @@ function createLandingSnapshot(w, h, dpr) {
     h * 0.5,
     Math.max(w, h) * 0.72
   );
-  rad.addColorStop(0, "rgba(6, 8, 12, 0.22)");
-  rad.addColorStop(0.65, "rgba(6, 8, 12, 0.54)");
+  rad.addColorStop(0, "rgba(6, 8, 12, 0.34)");
+  rad.addColorStop(0.65, "rgba(6, 8, 12, 0.62)");
   rad.addColorStop(1, "rgba(4, 5, 8, 0.88)");
   ctx.fillStyle = rad;
   ctx.fillRect(0, 0, w, h);

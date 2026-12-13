@@ -83,10 +83,10 @@ body.state-board #landing-screen {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: center 46%;
   display: block;
   transform: scale(1.02);
-  filter: contrast(1.04) brightness(0.92);
+  filter: grayscale(100%) contrast(1.08) brightness(0.72);
 }
 
 /* Subtle reflective mirror / glass pane sheen */
@@ -122,11 +122,31 @@ body.state-board #landing-screen {
   inset: 0;
   background: radial-gradient(
     ellipse at 50% 48%,
-    rgba(6, 8, 12, 0.22) 15%,
-    rgba(6, 8, 12, 0.56) 66%,
+    rgba(6, 8, 12, 0.34) 15%,
+    rgba(6, 8, 12, 0.62) 66%,
     rgba(4, 5, 8, 0.88) 100%
   );
   pointer-events: none;
+}
+
+/* Subtle breathing fade-to-black pulse over the landing photo */
+.landing-breath-veil {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  animation: landingBlackBreath 6.2s ease-in-out infinite;
+}
+
+@keyframes landingBlackBreath {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.42;
+  }
 }
 
 .landing-content {
@@ -142,6 +162,7 @@ body.state-board #landing-screen {
 
 .landing-title {
   margin: 0;
+  transform: translateY(-1em);
   font-family: var(--font-serif);
   font-weight: 600;
   font-size: clamp(2.8rem, 6.4vw, 5.4rem);
@@ -391,7 +412,7 @@ body.is-overview #board-viewport.is-dragging {
 
 .story-zone {
   position: absolute;
-  width: 430px;
+  width: 460px;
   min-height: 455px;
   transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
   transition: filter 420ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -591,12 +612,31 @@ body.is-edit-mode .story-zone {
   margin-bottom: 14px;
 }
 
+.card-photo-frame.orient-portrait {
+  width: 64%;
+  aspect-ratio: 3 / 4;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.card-photo-frame.orient-square {
+  width: 74%;
+  aspect-ratio: 1 / 1;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .card-photo-frame img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 22%;
   display: block;
-  filter: contrast(1.04) saturate(0.88);
+  filter: contrast(1.03) saturate(0.92);
+}
+
+.card-photo-frame.orient-landscape img {
+  object-position: center;
 }
 
 .photo-placeholder {
@@ -692,9 +732,10 @@ body.is-edit-mode .story-zone {
 .card-text {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.83rem;
-  line-height: 1.55;
+  font-size: 0.82rem;
+  line-height: 1.54;
   color: #2f2821;
+  white-space: pre-line;
 }
 
 /* Handwritten detective annotation */
@@ -707,6 +748,147 @@ body.is-edit-mode .story-zone {
   line-height: 1.2;
   color: #8f1818;
   transform: rotate(-0.8deg);
+}
+
+/* Small inset secondary photo taped at the bottom-right corner of a card */
+.card-surface.has-corner-photo {
+  padding-bottom: 34px;
+}
+
+.card-surface.has-corner-photo .card-body {
+  padding-right: 78px;
+}
+
+.card-corner-photo {
+  position: absolute;
+  right: -18px;
+  bottom: -22px;
+  margin: 0;
+  width: 98px;
+  background: #faf6ed;
+  padding: 5px 5px 17px;
+  border-radius: 1px;
+  transform: rotate(5.5deg);
+  box-shadow:
+    0 10px 22px rgba(8, 4, 2, 0.48),
+    0 2px 6px rgba(8, 4, 2, 0.32);
+  z-index: 21;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
+}
+
+.card-corner-photo.is-hidden-reveal {
+  cursor: pointer;
+}
+
+.card-corner-photo.is-hidden-reveal:hover {
+  transform: rotate(3.5deg) scale(1.08);
+  box-shadow:
+    0 14px 28px rgba(8, 4, 2, 0.58),
+    0 0 0 2px rgba(180, 30, 30, 0.55);
+}
+
+.card-corner-photo.is-revealed {
+  animation: cornerPhotoPop 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cornerPhotoPop {
+  0% {
+    transform: rotate(5.5deg) scale(0.95);
+  }
+  45% {
+    transform: rotate(3deg) scale(1.16);
+  }
+  100% {
+    transform: rotate(5.5deg) scale(1);
+  }
+}
+
+.corner-photo-inner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 6;
+  overflow: hidden;
+  background: #14110f;
+}
+
+.card-corner-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  filter: contrast(1.06) saturate(0.86);
+  transition: filter 620ms ease, opacity 520ms ease, transform 620ms ease;
+}
+
+.card-corner-photo.is-hidden-reveal img {
+  opacity: 0;
+  filter: blur(12px) brightness(0.2);
+  transform: scale(1.12);
+}
+
+.card-corner-photo.is-revealed img {
+  opacity: 1;
+  filter: contrast(1.06) saturate(0.86);
+  transform: scale(1);
+}
+
+.corner-reveal-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: radial-gradient(circle at 50% 42%, #29221e 0%, #14100e 100%);
+  color: #f3e8d8;
+  transition: opacity 420ms ease, transform 420ms ease;
+}
+
+.card-corner-photo.is-revealed .corner-reveal-cover {
+  opacity: 0;
+  transform: scale(1.08);
+  pointer-events: none;
+}
+
+.corner-reveal-q {
+  font-family: var(--font-typewriter);
+  font-size: 1.75rem;
+  line-height: 1;
+  color: #d62d2d;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.corner-reveal-label {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(243, 232, 216, 0.72);
+}
+
+.card-corner-photo figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 0.8rem;
+  line-height: 1;
+  color: #46231b;
+}
+
+.corner-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-4deg);
+  width: 34px;
+  height: 13px;
+  background: rgba(227, 206, 158, 0.78);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 /* ==========================================================================
@@ -853,7 +1035,7 @@ body.is-edit-mode .story-zone {
 }
 
 .style-press-clipping .card-photo-frame img {
-  filter: grayscale(0.85) contrast(1.16);
+  filter: saturate(0.82) contrast(1.06);
 }
 
 /* Style 5: Official Evidence Tag Card */
@@ -1217,6 +1399,61 @@ body.is-overview .overview-btn .icon-zoom-out {
 }
 
 body.is-overview .overview-btn .icon-zoom-in {
+  display: block;
+}
+
+/* Discreet bottom-right ambient sound toggle */
+.audio-toggle-btn {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 50;
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--hud-bg);
+  color: rgba(243, 236, 225, 0.82);
+  border: 1px solid var(--hud-border);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease,
+    opacity 220ms ease;
+}
+
+body.state-landing .audio-toggle-btn {
+  opacity: 0.42;
+  background: rgba(12, 13, 18, 0.46);
+}
+
+body.state-landing .audio-toggle-btn:hover {
+  opacity: 0.95;
+}
+
+.audio-toggle-btn:hover {
+  background: rgba(34, 27, 23, 0.94);
+  border-color: rgba(244, 236, 224, 0.36);
+  color: #fff;
+}
+
+.audio-toggle-btn .icon-sound-off {
+  display: none;
+}
+
+.audio-toggle-btn.is-muted {
+  color: rgba(243, 236, 225, 0.45);
+}
+
+.audio-toggle-btn.is-muted .icon-sound-on {
+  display: none;
+}
+
+.audio-toggle-btn.is-muted .icon-sound-off {
   display: block;
 }
 

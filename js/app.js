@@ -9,8 +9,9 @@
  * - Optional inline Edit mode persisted in localStorage + story.js export
  */
 
-import { STORY_CONFIG, CHAPTERS, STORY_ZONES } from "../data/story.js?v=3";
-import { runGlassShatterTransition } from "./shatter.js?v=3";
+import { STORY_CONFIG, CHAPTERS, STORY_ZONES } from "../data/story.js?v=12";
+import { runGlassShatterTransition } from "./shatter.js?v=12";
+import { SuspenseAudio } from "./audio.js?v=12";
 import {
   BoardCamera,
   generateRandomLayout,
@@ -18,9 +19,10 @@ import {
   syncPinCoordinates,
   renderRedStrings,
   updateActiveStringHighlight,
-} from "./board.js?v=3";
+  revealCornerPhoto,
+} from "./board.js?v=12";
 
-const STORAGE_KEY = "enzo_story_zones_v1";
+const STORAGE_KEY = "enzo_story_zones_v4";
 
 function loadZones() {
   try {
@@ -69,6 +71,7 @@ class EnzoApp {
     this.treeList = document.getElementById("tree-list");
     this.treeToggleBtn = document.getElementById("tree-toggle-btn");
     this.backToLandingBtn = document.getElementById("back-to-landing-btn");
+    this.audioToggleBtn = document.getElementById("audio-toggle-btn");
     this.overviewBtn = document.getElementById("overview-btn");
     this.overviewBtnLabel = document.getElementById("overview-btn-label");
     this.stepCounter = document.getElementById("step-counter");
@@ -95,6 +98,7 @@ class EnzoApp {
     this.editPhotoCaption = document.getElementById("edit-photo-caption");
 
     this.camera = new BoardCamera(this.boardWorld, this.boardViewport);
+    this.audio = new SuspenseAudio();
 
     this.init();
   }
@@ -124,6 +128,7 @@ class EnzoApp {
     this.bindBoardNavigation();
     this.bindTreeAndToolbar();
     this.bindEditorModal();
+    this.bindAmbientAudio();
 
     window.addEventListener("resize", () => {
       if (!this.hasEnteredBoard) return;
@@ -139,6 +144,37 @@ class EnzoApp {
   /* ----------------------------------------------------------------
      1. LANDING -> SHATTER TRANSITION
   ---------------------------------------------------------------- */
+  bindAmbientAudio() {
+    const syncIcon = ({ muted }) => {
+      if (!this.audioToggleBtn) return;
+      this.audioToggleBtn.classList.toggle("is-muted", muted);
+      this.audioToggleBtn.setAttribute("aria-pressed", String(!muted));
+    };
+    this.audio.onStateChange = syncIcon;
+
+    // Try starting immediately (succeeds if autoplay is permitted)
+    this.audio.start();
+
+    // Guaranteed start on the very first user gesture anywhere on the page
+    const unlockAudio = (e) => {
+      if (e.target?.closest?.("#audio-toggle-btn")) return;
+      if (this.audio.isMuted) return;
+      this.audio.start().then(() => {
+        if (this.audio.isAudible()) {
+          window.removeEventListener("pointerdown", unlockAudio, true);
+          window.removeEventListener("keydown", unlockAudio, true);
+        }
+      });
+    };
+    window.addEventListener("pointerdown", unlockAudio, true);
+    window.addEventListener("keydown", unlockAudio, true);
+
+    this.audioToggleBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.audio.toggleMute();
+    });
+  }
+
   bindLandingEvents() {
     this.discoverBtn.addEventListener("click", (e) => {
       this.enterBoard(e.clientX, e.clientY);
@@ -161,6 +197,7 @@ class EnzoApp {
   enterBoard(impactX, impactY) {
     if (this.isTransitioning || this.hasEnteredBoard) return;
     this.isTransitioning = true;
+    this.audio.start();
 
     // Ensure zone 1 is centered right behind the mirror before breaking it
     this.activeIndex = 0;
@@ -217,6 +254,15 @@ class EnzoApp {
       this.syncOverviewUI();
     }
 
+    // Reset any revealed corner photos so the surprise replays fresh next time
+    this.zonesLayer.querySelectorAll(".card-corner-photo.is-revealed").forEach((el) => {
+      el.classList.remove("is-revealed");
+      el.classList.add("is-hidden-reveal");
+      el.setAttribute("title", "Cliquer pour révéler");
+      const cap = el.querySelector("figcaption");
+      if (cap) cap.textContent = "???";
+    });
+
     this.hasEnteredBoard = false;
 
     // Fade the landing page smoothly back into view so the shatter can be replayed
@@ -260,6 +306,9 @@ class EnzoApp {
       },
       onZoneEdit: (index) => {
         this.openEditor(index);
+      },
+      onCornerReveal: () => {
+        this.updateStepHud();
       },
     });
 
@@ -353,7 +402,9 @@ class EnzoApp {
     }
 
     const pt = this.layout[clamped];
-    this.camera.focusPoint(pt.x, pt.y, true);
+    const cardEl = this.zonesLayer.querySelector(`.story-zone[data-index="${clamped}"]`);
+    const cardH = cardEl?.offsetHeight || 510;
+    this.camera.focusPoint(pt.x, pt.y, true, 920, cardH);
 
     this.zonesLayer.querySelectorAll(".story-zone").forEach((el) => {
       const idx = Number(el.dataset.index);
@@ -368,16 +419,26 @@ class EnzoApp {
 
   nextStep() {
     if (this.isOverview) {
-      // From overview, Space/click resumes or restarts at zone 1 if we finished 20
+      // From overview, Space/click resumes or restarts at zone 1 if we finished
       const target = this.activeIndex >= this.zones.length - 1 ? 0 : this.activeIndex;
       this.goToZone(target);
+      return;
+    }
+
+    // If the active card has a hidden corner photo (e.g. Xav DDL), reveal it on the first click/Space!
+    const activeCard = this.zonesLayer.querySelector(
+      `.story-zone[data-index="${this.activeIndex}"]`
+    );
+    const hiddenCorner = activeCard?.querySelector(".card-corner-photo.is-hidden-reveal");
+    if (hiddenCorner && revealCornerPhoto(hiddenCorner)) {
+      this.updateStepHud();
       return;
     }
 
     if (this.activeIndex < this.zones.length - 1) {
       this.goToZone(this.activeIndex + 1);
     } else {
-      // After Step 20, reveal the entire connected detective board!
+      // After the last step, reveal the entire connected detective board!
       this.setOverview(true);
     }
   }
@@ -418,10 +479,19 @@ class EnzoApp {
     const total = String(this.zones.length).padStart(2, "0");
     this.stepCounter.textContent = `${num} / ${total}`;
 
+    const activeCard = this.zonesLayer?.querySelector(
+      `.story-zone[data-index="${this.activeIndex}"]`
+    );
+    const hasHiddenCorner = Boolean(
+      activeCard?.querySelector(".card-corner-photo.is-hidden-reveal")
+    );
+
     if (this.isEditMode) {
       this.stepHint.textContent = "Mode édition — cliquez sur une zone pour la modifier";
     } else if (this.isOverview) {
       this.stepHint.textContent = "Vue complète — cliquez sur une zone pour zoomer";
+    } else if (hasHiddenCorner) {
+      this.stepHint.textContent = "Clic ou Espace pour révéler la photo cachée";
     } else if (this.activeIndex === this.zones.length - 1) {
       this.stepHint.textContent = "Dernière étape — Clic ou Espace pour voir tout le tableau";
     } else {

@@ -11,15 +11,15 @@ export const BOARD_H = 3800;
 const MARGIN_X = 430;
 const MARGIN_Y = 390;
 
-const CARD_W = 430;
-const CARD_H = 470;
+const CARD_W = 460;
+const CARD_H = 510;
 
 /**
- * Generates 20 randomly positioned, non-overlapping zone placements spread
- * organically across the corkboard, then assigns steps 1..20 along a varied
+ * Generates N randomly positioned, non-overlapping zone placements spread
+ * organically across the corkboard, then assigns steps 1..N along a varied
  * 2D path (moving left, right, up, and down) so the red string looks authentic.
  */
-export function generateRandomLayout(count = 20) {
+export function generateRandomLayout(count = 17) {
   const cols = 5;
   const rows = 4;
   const usableW = BOARD_W - MARGIN_X * 2;
@@ -43,8 +43,8 @@ export function generateRandomLayout(count = 20) {
   }
 
   // 2. Repulsion relaxation pass to guarantee generous open cork between cards
-  const minDistX = CARD_W + 175;
-  const minDistY = CARD_H + 135;
+  const minDistX = CARD_W + 170;
+  const minDistY = CARD_H + 145;
 
   for (let iter = 0; iter < 14; iter++) {
     for (let i = 0; i < points.length; i++) {
@@ -174,6 +174,7 @@ export function renderZones({
   visitedSet,
   onZoneClick,
   onZoneEdit,
+  onCornerReveal,
 }) {
   container.innerHTML = "";
 
@@ -222,7 +223,7 @@ export function renderZones({
         <span>Modifier</span>
       </button>
 
-      <div class="card-surface">
+      <div class="card-surface ${zone.secondaryPhoto ? "has-corner-photo" : ""}">
         ${zone.style === "taped-photo" ? '<span class="masking-tape tape-left" aria-hidden="true"></span><span class="masking-tape tape-right" aria-hidden="true"></span>' : ""}
         ${zone.style === "dossier" ? '<span class="paperclip" aria-hidden="true"></span>' : ""}
 
@@ -231,7 +232,7 @@ export function renderZones({
           <span class="card-date">${escapeHtml(zone.date || "")}</span>
         </div>
 
-        <div class="card-photo-frame ${hasPhoto ? "has-photo" : "is-empty"}">
+        <div class="card-photo-frame ${hasPhoto ? "has-photo" : "is-empty"} orient-${escapeHtml(zone.photoOrientation || "landscape")}">
           ${photoMarkup}
           ${zone.photoCaption ? `<span class="photo-caption">${escapeHtml(zone.photoCaption)}</span>` : ""}
         </div>
@@ -248,8 +249,36 @@ export function renderZones({
                </div>`
             : ""
         }
+
+        ${
+          zone.secondaryPhoto
+            ? `<figure class="card-corner-photo is-hidden-reveal" role="button" tabindex="0" title="Cliquer pour révéler" aria-label="Révéler la photo cachée">
+                 <span class="corner-tape" aria-hidden="true"></span>
+                 <div class="corner-photo-inner">
+                   <img src="${escapeHtml(zone.secondaryPhoto)}" alt="${escapeHtml(zone.secondaryPhotoCaption || "")}" loading="lazy" draggable="false" />
+                   <div class="corner-reveal-cover" aria-hidden="true">
+                     <span class="corner-reveal-q">?</span>
+                     <span class="corner-reveal-label">Cliquer</span>
+                   </div>
+                 </div>
+                 <figcaption data-revealed-caption="${escapeHtml(zone.secondaryPhotoCaption || "")}">???</figcaption>
+               </figure>`
+            : ""
+        }
       </div>
     `;
+
+    // Revealable corner photo (e.g. Xav DDL on Partie 11)
+    const cornerPhoto = el.querySelector(".card-corner-photo");
+    if (cornerPhoto) {
+      cornerPhoto.addEventListener("click", (e) => {
+        if (cornerPhoto.classList.contains("is-hidden-reveal")) {
+          e.stopPropagation();
+          revealCornerPhoto(cornerPhoto);
+          onCornerReveal?.();
+        }
+      });
+    }
 
     // Edit button (only interactive when edit mode is active)
     const editBtn = el.querySelector(".zone-edit-trigger");
@@ -267,6 +296,24 @@ export function renderZones({
   });
 
   syncPinCoordinates(container, layout);
+}
+
+/**
+ * Reveals a hidden corner photo with a Polaroid-develop pop animation.
+ * Returns true if a hidden photo was newly revealed, false if already revealed.
+ */
+export function revealCornerPhoto(figureEl) {
+  if (!figureEl || !figureEl.classList.contains("is-hidden-reveal")) {
+    return false;
+  }
+  figureEl.classList.remove("is-hidden-reveal");
+  figureEl.classList.add("is-revealed");
+  figureEl.setAttribute("title", "");
+  const cap = figureEl.querySelector("figcaption");
+  if (cap && cap.dataset.revealedCaption) {
+    cap.textContent = cap.dataset.revealedCaption;
+  }
+  return true;
 }
 
 /**
@@ -449,19 +496,20 @@ export class BoardCamera {
     return window.innerWidth > 720 ? w * 0.5 : 0;
   }
 
-  focusPoint(boardX, boardY, animated = true, durationMs = 920) {
+  focusPoint(boardX, boardY, animated = true, durationMs = 920, cardHeight = CARD_H) {
     this.isOverview = false;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
-    // Scale comfortably so the focused card (~430x470) reads effortlessly with cork context around it
+    // Scale comfortably so the focused card (even taller cards) fits cleanly with cork context
     const sidebarW = this.getSidebarOffset() * 2;
-    const availW = Math.max(320, vw - sidebarW - 80);
-    const availH = Math.max(320, vh - 120);
+    const availW = Math.max(320, vw - sidebarW - 88);
+    const availH = Math.max(320, vh - 115);
 
-    const scaleW = availW / (CARD_W * 1.48);
-    const scaleH = availH / (CARD_H * 1.38);
-    this.scale = clamp(Math.min(scaleW, scaleH), 0.62, 1.18);
+    const effectiveH = Math.max(CARD_H, cardHeight || CARD_H);
+    const scaleW = availW / (CARD_W * 1.44);
+    const scaleH = availH / (effectiveH * 1.24);
+    this.scale = clamp(Math.min(scaleW, scaleH), 0.56, 1.15);
 
     const centerX = vw * 0.5 + this.getSidebarOffset();
     const centerY = vh * 0.5;
